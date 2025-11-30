@@ -1041,6 +1041,109 @@ async def get_teacher_students(current_user: dict = Depends(get_current_user)):
     
     return students
 
+# ============= PDF Report APIs =============
+@api_router.get("/reports/student/{student_id}/pdf")
+async def generate_student_pdf_report(student_id: str, current_user: dict = Depends(get_current_user)):
+    """Generate comprehensive PDF report for a student"""
+    # Get student data
+    student = await db.students.find_one({"id": student_id}, {"_id": 0})
+    if not student:
+        raise HTTPException(status_code=404, detail="الطالب غير موجود")
+    
+    # Get dashboard data
+    attendance_records = await db.attendance.find({"student_id": student_id}, {"_id": 0}).to_list(1000)
+    grades = await db.grades.find({"student_id": student_id}, {"_id": 0}).to_list(1000)
+    assignments = await db.assignments.find({"class_id": student['class_id']}, {"_id": 0}).to_list(100)
+    submissions = await db.assignment_submissions.find({"student_id": student_id}, {"_id": 0}).to_list(100)
+    
+    total_days = len(set([a['date'] for a in attendance_records])) if attendance_records else 0
+    present_days = len([a for a in attendance_records if a['status'] == 'present'])
+    absent_days = len([a for a in attendance_records if a['status'] == 'absent'])
+    late_days = len([a for a in attendance_records if a['status'] == 'late'])
+    
+    attendance_percentage = (present_days / total_days * 100) if total_days > 0 else 100
+    
+    total_score = sum([g['score'] for g in grades]) if grades else 0
+    max_total = sum([g['max_score'] for g in grades]) if grades else 0
+    average_grade = (total_score / max_total * 100) if max_total > 0 else 0
+    
+    total_assignments = len(assignments)
+    completed_assignments = len(submissions)
+    assignment_completion = (completed_assignments / total_assignments * 100) if total_assignments > 0 else 0
+    
+    dashboard_data = {
+        "student": student,
+        "attendance": {
+            "percentage": round(attendance_percentage, 1),
+            "total_days": total_days,
+            "present": present_days,
+            "absent": absent_days,
+            "late": late_days
+        },
+        "academic": {
+            "average_grade": round(average_grade, 1),
+            "total_grades": len(grades),
+            "grades": grades
+        },
+        "assignments": {
+            "total": total_assignments,
+            "completed": completed_assignments,
+            "completion_rate": round(assignment_completion, 1)
+        }
+    }
+    
+    # Get behaviors and alerts
+    behaviors = await db.behaviors.find({"student_id": student_id}, {"_id": 0}).sort("created_at", -1).to_list(10)
+    alerts = await db.alerts.find({"student_id": student_id, "is_resolved": False}, {"_id": 0}).to_list(10)
+    
+    # Generate PDF
+    pdf_buffer = create_student_report_pdf(student, dashboard_data, behaviors, alerts)
+    
+    return StreamingResponse(
+        pdf_buffer,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename=student_report_{student_id}.pdf"}
+    )
+
+@api_router.get("/reports/class/{class_id}/pdf")
+async def generate_class_pdf_report(class_id: str, current_user: dict = Depends(get_current_user)):
+    """Generate class performance report PDF"""
+    # Get class info
+    class_info = await db.classes.find_one({"id": class_id}, {"_id": 0})
+    if not class_info:
+        raise HTTPException(status_code=404, detail="الفصل غير موجود")
+    
+    # Get students in class
+    students = await db.students.find({"class_id": class_id}, {"_id": 0}).to_list(1000)
+    
+    # Enrich with performance data
+    for student in students:
+        grades = await db.grades.find({"student_id": student['id']}, {"_id": 0}).to_list(100)
+        if grades:
+            avg = sum([g['score']/g['max_score'] for g in grades]) / len(grades) * 100
+            student['average_grade'] = round(avg, 1)
+        else:
+            student['average_grade'] = 0
+        
+        attendance = await db.attendance.find({"student_id": student['id']}, {"_id": 0}).to_list(100)
+        if attendance:
+            present = len([a for a in attendance if a['status'] == 'present'])
+            student['attendance_rate'] = round(present / len(attendance) * 100, 1)
+        else:
+            student['attendance_rate'] = 100
+        
+        alerts = await db.alerts.find({"student_id": student['id'], "is_resolved": False}, {"_id": 0}).to_list(10)
+        student['active_alerts'] = len(alerts)
+    
+    # Generate PDF
+    pdf_buffer = create_class_report_pdf(class_info, students)
+    
+    return StreamingResponse(
+        pdf_buffer,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f"attachment; filename=class_report_{class_id}.pdf"}
+    )
+
 app.include_router(api_router)
 
 app.add_middleware(
