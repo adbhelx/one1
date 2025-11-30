@@ -181,6 +181,87 @@ class InvoiceCreate(BaseModel):
     description: str
     due_date: str
 
+class Payment(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    invoice_id: str
+    amount: float
+    payment_date: str
+    payment_method: str
+    receipt_url: Optional[str] = None
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class PaymentCreate(BaseModel):
+    invoice_id: str
+    amount: float
+    payment_date: str
+    payment_method: str
+    receipt_url: Optional[str] = None
+
+class Behavior(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    student_id: str
+    type: str  # "positive", "negative_minor", "negative_major"
+    title: str
+    description: str
+    recorded_by: str
+    date: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class BehaviorCreate(BaseModel):
+    student_id: str
+    type: str
+    title: str
+    description: str
+    date: str
+
+class Alert(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    student_id: str
+    type: str  # "absence", "grade", "late", "homework"
+    severity: str  # "low", "medium", "high"
+    message: str
+    is_resolved: bool = False
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class Event(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    title: str
+    description: str
+    event_type: str  # "exam", "holiday", "meeting", "assignment"
+    date: str
+    class_id: Optional[str] = None
+    subject_id: Optional[str] = None
+    created_by: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class EventCreate(BaseModel):
+    title: str
+    description: str
+    event_type: str
+    date: str
+    class_id: Optional[str] = None
+    subject_id: Optional[str] = None
+
+class Announcement(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    title: str
+    content: str
+    target_role: str  # "all", "parent", "teacher", "student"
+    priority: str  # "low", "medium", "high"
+    created_by: str
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
+
+class AnnouncementCreate(BaseModel):
+    title: str
+    content: str
+    target_role: str
+    priority: str
+
 class Message(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
