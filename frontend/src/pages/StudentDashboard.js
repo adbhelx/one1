@@ -166,6 +166,105 @@ const StudentDashboard = () => {
           </CardContent>
         </Card>
 
+        {/* Schedule */}
+        <Card className="border shadow-sm">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Calendar className="text-purple-600" size={24} />
+              جدول الحصص
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {schedule.length > 0 ? (
+              <div className="space-y-2">
+                {schedule.map((item) => (
+                  <div
+                    key={item.id}
+                    data-testid={`schedule-${item.day_of_week}`}
+                    className="flex items-center justify-between p-3 bg-slate-50 rounded-lg"
+                  >
+                    <div>
+                      <p className="font-semibold text-slate-900">{item.day_of_week}</p>
+                      <p className="text-sm text-slate-600">{item.start_time} - {item.end_time}</p>
+                    </div>
+                    <BookOpen className="text-purple-600" size={20} />
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <AlertCircle className="mx-auto text-slate-400 mb-2" size={48} />
+                <p className="text-slate-500">لا يوجد جدول حصص</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Notifications */}
+        <Card className="border shadow-sm">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <AlertCircle className="text-orange-600" size={24} />
+              الإشعارات اليومية
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {notifications.length > 0 ? (
+              <div className="space-y-2">
+                {notifications.slice(0, 5).map((notif) => (
+                  <div
+                    key={notif.id}
+                    data-testid={`notification-${notif.id}`}
+                    className={`p-3 rounded-lg border ${notif.is_read ? 'bg-slate-50' : 'bg-blue-50 border-blue-200'}`}
+                  >
+                    <p className="font-semibold text-slate-900 text-sm">{notif.title}</p>
+                    <p className="text-xs text-slate-600 mt-1">{notif.message}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className="text-center py-8">
+                <CheckCircle className="mx-auto text-green-400 mb-2" size={48} />
+                <p className="text-slate-500">لا توجد إشعارات جديدة</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Student Profile Summary */}
+        <Card className="border-2 border-indigo-200 bg-indigo-50">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-indigo-900">
+              <BookOpen size={24} />
+              ملف الطالب
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              <div className="flex justify-between items-center p-3 bg-white rounded-lg">
+                <span className="text-slate-700">الاسم الكامل</span>
+                <span className="font-bold text-slate-900">{user.full_name}</span>
+              </div>
+              <div className="flex justify-between items-center p-3 bg-white rounded-lg">
+                <span className="text-slate-700">البريد الإلكتروني</span>
+                <span className="font-bold text-slate-900">{user.email}</span>
+              </div>
+              <div className="flex justify-between items-center p-3 bg-white rounded-lg">
+                <span className="text-slate-700">عدد الدرجات</span>
+                <span className="font-bold text-indigo-700">{grades.length}</span>
+              </div>
+              <div className="flex justify-between items-center p-3 bg-white rounded-lg">
+                <span className="text-slate-700">المعدل</span>
+                <span className="font-bold text-indigo-700">
+                  {grades.length > 0
+                    ? Math.round((grades.reduce((acc, g) => acc + (g.score / g.max_score * 100), 0) / grades.length))
+                    : 0}%
+                </span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Class Leader Section */}
         {user?.is_class_leader && (
           <Card className="border-2 border-indigo-700 bg-indigo-50">
