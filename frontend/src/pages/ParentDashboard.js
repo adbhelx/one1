@@ -264,6 +264,155 @@ const ParentDashboard = () => {
                 </CardContent>
               </Card>
             </div>
+
+            {/* Behavior and Alerts Section */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Behavior */}
+              <Card className="border shadow-sm">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <CheckCircle className="text-blue-600" size={24} />
+                    السلوك والملاحظات
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {dashboard.behaviors && dashboard.behaviors.length > 0 ? (
+                    <div className="space-y-3">
+                      {dashboard.behaviors.slice(0, 5).map((behavior) => (
+                        <div
+                          key={behavior.id}
+                          data-testid={`behavior-${behavior.id}`}
+                          className="p-3 rounded-lg border"
+                          style={{
+                            backgroundColor: behavior.type === 'positive' ? '#dcfce7' : behavior.type === 'negative_minor' ? '#fef3c7' : '#fee2e2',
+                            borderColor: behavior.type === 'positive' ? '#86efac' : behavior.type === 'negative_minor' ? '#fde047' : '#fca5a5'
+                          }}
+                        >
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <Badge 
+                                className="mb-2"
+                                style={{
+                                  backgroundColor: behavior.type === 'positive' ? '#22c55e' : behavior.type === 'negative_minor' ? '#f59e0b' : '#ef4444',
+                                  color: 'white'
+                                }}
+                              >
+                                {behavior.type === 'positive' ? 'إيجابي' : behavior.type === 'negative_minor' ? 'سلبي خفيف' : 'سلبي خطير'}
+                              </Badge>
+                              <p className="font-semibold text-slate-900">{behavior.title}</p>
+                              <p className="text-sm text-slate-600 mt-1">{behavior.description}</p>
+                            </div>
+                            <span className="text-xs text-slate-500">{behavior.date}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8">
+                      <CheckCircle className="mx-auto text-green-400 mb-2" size={48} />
+                      <p className="text-slate-500">لا توجد ملاحظات سلوكية</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* Alerts */}
+              <Card className="border-2 border-orange-200 shadow-sm">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-orange-700">
+                    <AlertTriangle size={24} />
+                    تنبيهات المشاكل المحتملة
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {dashboard.alerts && dashboard.alerts.length > 0 ? (
+                    <div className="space-y-3">
+                      {dashboard.alerts.map((alert) => (
+                        <div
+                          key={alert.id}
+                          data-testid={`alert-${alert.id}`}
+                          className="p-3 rounded-lg border-l-4"
+                          style={{
+                            backgroundColor: alert.severity === 'high' ? '#fee2e2' : alert.severity === 'medium' ? '#fef3c7' : '#dbeafe',
+                            borderLeftColor: alert.severity === 'high' ? '#ef4444' : alert.severity === 'medium' ? '#f59e0b' : '#3b82f6'
+                          }}
+                        >
+                          <div className="flex items-start justify-between">
+                            <div className="flex-1">
+                              <Badge 
+                                className="mb-2"
+                                style={{
+                                  backgroundColor: alert.severity === 'high' ? '#ef4444' : alert.severity === 'medium' ? '#f59e0b' : '#3b82f6',
+                                  color: 'white'
+                                }}
+                              >
+                                {alert.severity === 'high' ? 'عالية' : alert.severity === 'medium' ? 'متوسطة' : 'منخفضة'}
+                              </Badge>
+                              <p className="font-semibold text-slate-900 text-sm">{alert.message}</p>
+                              <p className="text-xs text-slate-600 mt-1">
+                                {alert.type === 'absence' ? 'غياب' : alert.type === 'grade' ? 'درجات' : alert.type === 'late' ? 'تأخير' : 'واجبات'}
+                              </p>
+                            </div>
+                            <AlertCircle 
+                              size={20} 
+                              style={{
+                                color: alert.severity === 'high' ? '#ef4444' : alert.severity === 'medium' ? '#f59e0b' : '#3b82f6'
+                              }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-center py-8">
+                      <CheckCircle className="mx-auto text-green-400 mb-2" size={48} />
+                      <p className="text-slate-500">لا توجد تنبيهات</p>
+                      <p className="text-sm text-slate-400 mt-1">الطالب يسير بشكل ممتاز!</p>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* PDF Download Button */}
+            <Card className="border-2 border-indigo-200 bg-indigo-50">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h3 className="text-lg font-bold text-indigo-900 mb-1">تقرير شامل للطالب</h3>
+                    <p className="text-sm text-indigo-700">احصل على تقرير PDF شامل يتضمن جميع التفاصيل</p>
+                  </div>
+                  <Button
+                    data-testid="download-pdf-button"
+                    onClick={async () => {
+                      try {
+                        const response = await axios.get(
+                          `${API}/reports/student/${selectedChild.id}/pdf`,
+                          {
+                            headers: getAuthHeaders(),
+                            responseType: 'blob'
+                          }
+                        );
+                        const url = window.URL.createObjectURL(new Blob([response.data]));
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.setAttribute('download', `تقرير_${selectedChild.full_name}.pdf`);
+                        document.body.appendChild(link);
+                        link.click();
+                        link.remove();
+                        toast.success('تم تحميل التقرير بنجاح');
+                      } catch (error) {
+                        toast.error('فشل تحميل التقرير');
+                      }
+                    }}
+                    className="bg-indigo-700 hover:bg-indigo-800 flex items-center gap-2"
+                  >
+                    <Download size={20} />
+                    تحميل التقرير PDF
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           </>
         )}
       </div>
