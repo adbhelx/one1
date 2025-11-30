@@ -811,7 +811,7 @@ async def check_and_create_alerts(student_id: str):
     """Check student data and create alerts based on rules"""
     student = await db.students.find_one({"id": student_id}, {"_id": 0})
     if not student:
-        return {"message": "Student not found"}
+        return {"message": "الطالب غير موجود"}
     
     alerts_created = []
     
