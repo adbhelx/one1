@@ -877,7 +877,7 @@ async def check_and_create_alerts(student_id: str):
             await db.alerts.insert_one(doc)
             alerts_created.append("homework")
     
-    return {"message": f"تم فحص التنبيهات", "alerts_created": alerts_created}
+    return {"message": "تم فحص التنبيهات", "alerts_created": alerts_created}
 
 # ============= Event/Calendar APIs =============
 @api_router.post("/events", response_model=Event)
