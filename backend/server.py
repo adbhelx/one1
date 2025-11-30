@@ -728,6 +728,317 @@ async def seed_data():
     
     return {"message": "تم إضافة البيانات التجريبية بنجاح"}
 
+# ============= Behavior APIs =============
+@api_router.post("/behaviors", response_model=Behavior)
+async def create_behavior(behavior_data: BehaviorCreate, current_user: dict = Depends(get_current_user)):
+    behavior = Behavior(**behavior_data.model_dump(), recorded_by=current_user['id'])
+    doc = behavior.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.behaviors.insert_one(doc)
+    return behavior
+
+@api_router.get("/behaviors/student/{student_id}")
+async def get_student_behaviors(student_id: str, current_user: dict = Depends(get_current_user)):
+    behaviors = await db.behaviors.find({"student_id": student_id}, {"_id": 0}).sort("created_at", -1).to_list(1000)
+    return behaviors
+
+# ============= Alert APIs =============
+@api_router.get("/alerts/student/{student_id}")
+async def get_student_alerts(student_id: str, current_user: dict = Depends(get_current_user)):
+    alerts = await db.alerts.find({"student_id": student_id}, {"_id": 0}).sort("created_at", -1).to_list(1000)
+    return alerts
+
+@api_router.put("/alerts/{alert_id}/resolve")
+async def resolve_alert(alert_id: str, current_user: dict = Depends(get_current_user)):
+    result = await db.alerts.update_one(
+        {"id": alert_id},
+        {"$set": {"is_resolved": True}}
+    )
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="التنبيه غير موجود")
+    return {"message": "تم حل التنبيه"}
+
+@api_router.post("/alerts/check/{student_id}")
+async def check_and_create_alerts(student_id: str):
+    """Check student data and create alerts based on rules"""
+    student = await db.students.find_one({"id": student_id}, {"_id": 0})
+    if not student:
+        return {"message": "Student not found"}
+    
+    alerts_created = []
+    
+    # Rule 1: Check absences (3+ days)
+    attendance_records = await db.attendance.find({"student_id": student_id}, {"_id": 0}).to_list(1000)
+    recent_absences = [a for a in attendance_records if a['status'] == 'absent']
+    if len(recent_absences) >= 3:
+        alert = Alert(
+            student_id=student_id,
+            type="absence",
+            severity="high",
+            message=f"الطالب غاب {len(recent_absences)} أيام"
+        )
+        doc = alert.model_dump()
+        doc['created_at'] = doc['created_at'].isoformat()
+        await db.alerts.insert_one(doc)
+        alerts_created.append("absence")
+    
+    # Rule 2: Check grades (< 60)
+    grades = await db.grades.find({"student_id": student_id}, {"_id": 0}).to_list(1000)
+    if grades:
+        avg = sum([g['score']/g['max_score'] for g in grades]) / len(grades) * 100
+        if avg < 60:
+            alert = Alert(
+                student_id=student_id,
+                type="grade",
+                severity="high",
+                message=f"معدل الطالب منخفض: {round(avg, 1)}%"
+            )
+            doc = alert.model_dump()
+            doc['created_at'] = doc['created_at'].isoformat()
+            await db.alerts.insert_one(doc)
+            alerts_created.append("grade")
+    
+    # Rule 3: Check late arrivals
+    late_records = [a for a in attendance_records if a['status'] == 'late']
+    if len(late_records) >= 3:
+        alert = Alert(
+            student_id=student_id,
+            type="late",
+            severity="medium",
+            message=f"الطالب تأخر {len(late_records)} مرات"
+        )
+        doc = alert.model_dump()
+        doc['created_at'] = doc['created_at'].isoformat()
+        await db.alerts.insert_one(doc)
+        alerts_created.append("late")
+    
+    # Rule 4: Check homework completion (< 50%)
+    assignments = await db.assignments.find({"class_id": student.get('class_id')}, {"_id": 0}).to_list(100)
+    submissions = await db.assignment_submissions.find({"student_id": student_id}, {"_id": 0}).to_list(100)
+    if len(assignments) > 0:
+        completion = len(submissions) / len(assignments) * 100
+        if completion < 50:
+            alert = Alert(
+                student_id=student_id,
+                type="homework",
+                severity="medium",
+                message=f"نسبة إنجاز الواجبات: {round(completion, 1)}%"
+            )
+            doc = alert.model_dump()
+            doc['created_at'] = doc['created_at'].isoformat()
+            await db.alerts.insert_one(doc)
+            alerts_created.append("homework")
+    
+    return {"message": f"تم فحص التنبيهات", "alerts_created": alerts_created}
+
+# ============= Event/Calendar APIs =============
+@api_router.post("/events", response_model=Event)
+async def create_event(event_data: EventCreate, current_user: dict = Depends(get_current_user)):
+    event = Event(**event_data.model_dump(), created_by=current_user['id'])
+    doc = event.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.events.insert_one(doc)
+    return event
+
+@api_router.get("/events")
+async def get_events(class_id: Optional[str] = None, current_user: dict = Depends(get_current_user)):
+    query = {}
+    if class_id:
+        query["$or"] = [{"class_id": class_id}, {"class_id": None}]
+    events = await db.events.find(query, {"_id": 0}).sort("date", 1).to_list(1000)
+    return events
+
+@api_router.delete("/events/{event_id}")
+async def delete_event(event_id: str, current_user: dict = Depends(get_current_user)):
+    result = await db.events.delete_one({"id": event_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="الحدث غير موجود")
+    return {"message": "تم حذف الحدث"}
+
+# ============= Announcement APIs =============
+@api_router.post("/announcements", response_model=Announcement)
+async def create_announcement(announcement_data: AnnouncementCreate, current_user: dict = Depends(get_current_user)):
+    announcement = Announcement(**announcement_data.model_dump(), created_by=current_user['id'])
+    doc = announcement.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.announcements.insert_one(doc)
+    
+    # Create notifications for target users
+    target_users = []
+    if announcement_data.target_role == "all":
+        target_users = await db.users.find({}, {"_id": 0, "id": 1}).to_list(10000)
+    else:
+        target_users = await db.users.find({"role": announcement_data.target_role}, {"_id": 0, "id": 1}).to_list(10000)
+    
+    for user in target_users:
+        notification = Notification(
+            user_id=user['id'],
+            title=announcement_data.title,
+            message=announcement_data.content,
+            type="announcement"
+        )
+        notif_doc = notification.model_dump()
+        notif_doc['created_at'] = notif_doc['created_at'].isoformat()
+        await db.notifications.insert_one(notif_doc)
+    
+    return announcement
+
+@api_router.get("/announcements")
+async def get_announcements(current_user: dict = Depends(get_current_user)):
+    query = {"$or": [{"target_role": "all"}, {"target_role": current_user['role']}]}
+    announcements = await db.announcements.find(query, {"_id": 0}).sort("created_at", -1).to_list(100)
+    return announcements
+
+@api_router.delete("/announcements/{announcement_id}")
+async def delete_announcement(announcement_id: str, current_user: dict = Depends(get_current_user)):
+    result = await db.announcements.delete_one({"id": announcement_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="الإعلان غير موجود")
+    return {"message": "تم حذف الإعلان"}
+
+# ============= Payment APIs =============
+@api_router.post("/payments", response_model=Payment)
+async def create_payment(payment_data: PaymentCreate):
+    payment = Payment(**payment_data.model_dump())
+    doc = payment.model_dump()
+    doc['created_at'] = doc['created_at'].isoformat()
+    await db.payments.insert_one(doc)
+    
+    # Update invoice status to paid
+    await db.invoices.update_one(
+        {"id": payment_data.invoice_id},
+        {"$set": {"status": "paid"}}
+    )
+    
+    return payment
+
+@api_router.get("/payments/invoice/{invoice_id}")
+async def get_invoice_payments(invoice_id: str, current_user: dict = Depends(get_current_user)):
+    payments = await db.payments.find({"invoice_id": invoice_id}, {"_id": 0}).to_list(100)
+    return payments
+
+# ============= Admin Management APIs =============
+@api_router.post("/admin/students", response_model=Student)
+async def create_student_admin(student_data: Student, current_user: dict = Depends(get_current_user)):
+    if current_user['role'] != 'admin':
+        raise HTTPException(status_code=403, detail="غير مصرح")
+    doc = student_data.model_dump()
+    doc['enrollment_date'] = doc['enrollment_date'].isoformat()
+    await db.students.insert_one(doc)
+    return student_data
+
+@api_router.put("/admin/students/{student_id}")
+async def update_student_admin(student_id: str, student_data: dict, current_user: dict = Depends(get_current_user)):
+    if current_user['role'] != 'admin':
+        raise HTTPException(status_code=403, detail="غير مصرح")
+    result = await db.students.update_one({"id": student_id}, {"$set": student_data})
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="الطالب غير موجود")
+    return {"message": "تم تحديث بيانات الطالب"}
+
+@api_router.delete("/admin/students/{student_id}")
+async def delete_student_admin(student_id: str, current_user: dict = Depends(get_current_user)):
+    if current_user['role'] != 'admin':
+        raise HTTPException(status_code=403, detail="غير مصرح")
+    result = await db.students.delete_one({"id": student_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="الطالب غير موجود")
+    return {"message": "تم حذف الطالب"}
+
+@api_router.get("/admin/teachers")
+async def get_teachers_admin(current_user: dict = Depends(get_current_user)):
+    if current_user['role'] != 'admin':
+        raise HTTPException(status_code=403, detail="غير مصرح")
+    teachers = await db.users.find({"role": "teacher"}, {"_id": 0}).to_list(1000)
+    return teachers
+
+@api_router.put("/admin/teachers/{teacher_id}")
+async def update_teacher_admin(teacher_id: str, teacher_data: dict, current_user: dict = Depends(get_current_user)):
+    if current_user['role'] != 'admin':
+        raise HTTPException(status_code=403, detail="غير مصرح")
+    result = await db.users.update_one({"id": teacher_id, "role": "teacher"}, {"$set": teacher_data})
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="المعلم غير موجود")
+    return {"message": "تم تحديث بيانات المعلم"}
+
+@api_router.delete("/admin/teachers/{teacher_id}")
+async def delete_teacher_admin(teacher_id: str, current_user: dict = Depends(get_current_user)):
+    if current_user['role'] != 'admin':
+        raise HTTPException(status_code=403, detail="غير مصرح")
+    result = await db.users.delete_one({"id": teacher_id, "role": "teacher"})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="المعلم غير موجود")
+    return {"message": "تم حذف المعلم"}
+
+@api_router.post("/admin/classes", response_model=Class)
+async def create_class_admin(class_data: Class, current_user: dict = Depends(get_current_user)):
+    if current_user['role'] != 'admin':
+        raise HTTPException(status_code=403, detail="غير مصرح")
+    doc = class_data.model_dump()
+    await db.classes.insert_one(doc)
+    return class_data
+
+@api_router.get("/admin/classes")
+async def get_classes_admin(current_user: dict = Depends(get_current_user)):
+    if current_user['role'] != 'admin':
+        raise HTTPException(status_code=403, detail="غير مصرح")
+    classes = await db.classes.find({}, {"_id": 0}).to_list(1000)
+    return classes
+
+@api_router.put("/admin/classes/{class_id}")
+async def update_class_admin(class_id: str, class_data: dict, current_user: dict = Depends(get_current_user)):
+    if current_user['role'] != 'admin':
+        raise HTTPException(status_code=403, detail="غير مصرح")
+    result = await db.classes.update_one({"id": class_id}, {"$set": class_data})
+    if result.modified_count == 0:
+        raise HTTPException(status_code=404, detail="الفصل غير موجود")
+    return {"message": "تم تحديث بيانات الفصل"}
+
+@api_router.delete("/admin/classes/{class_id}")
+async def delete_class_admin(class_id: str, current_user: dict = Depends(get_current_user)):
+    if current_user['role'] != 'admin':
+        raise HTTPException(status_code=403, detail="غير مصرح")
+    result = await db.classes.delete_one({"id": class_id})
+    if result.deleted_count == 0:
+        raise HTTPException(status_code=404, detail="الفصل غير موجود")
+    return {"message": "تم حذف الفصل"}
+
+@api_router.get("/teacher/students")
+async def get_teacher_students(current_user: dict = Depends(get_current_user)):
+    if current_user['role'] != 'teacher':
+        raise HTTPException(status_code=403, detail="غير مصرح")
+    
+    # Get teacher's classes
+    classes = await db.classes.find({"teacher_id": current_user['id']}, {"_id": 0}).to_list(100)
+    class_ids = [c['id'] for c in classes]
+    
+    # Get students in those classes
+    students = await db.students.find({"class_id": {"$in": class_ids}}, {"_id": 0}).to_list(1000)
+    
+    # Enrich with performance data
+    for student in students:
+        # Get grades
+        grades = await db.grades.find({"student_id": student['id']}, {"_id": 0}).to_list(100)
+        if grades:
+            avg = sum([g['score']/g['max_score'] for g in grades]) / len(grades) * 100
+            student['average_grade'] = round(avg, 1)
+        else:
+            student['average_grade'] = 0
+        
+        # Get attendance
+        attendance = await db.attendance.find({"student_id": student['id']}, {"_id": 0}).to_list(100)
+        if attendance:
+            present = len([a for a in attendance if a['status'] == 'present'])
+            student['attendance_rate'] = round(present / len(attendance) * 100, 1)
+        else:
+            student['attendance_rate'] = 100
+        
+        # Get alerts
+        alerts = await db.alerts.find({"student_id": student['id'], "is_resolved": False}, {"_id": 0}).to_list(10)
+        student['active_alerts'] = len(alerts)
+    
+    return students
+
 app.include_router(api_router)
 
 app.add_middleware(
