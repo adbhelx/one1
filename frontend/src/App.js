@@ -7,6 +7,9 @@ import ParentDashboard from './pages/ParentDashboard';
 import TeacherDashboard from './pages/TeacherDashboard';
 import AdminDashboard from './pages/AdminDashboard';
 import StudentDashboard from './pages/StudentDashboard';
+import TeacherAttendance from './pages/TeacherAttendance';
+import TeacherGrades from './pages/TeacherGrades';
+import AdminStudents from './pages/AdminStudents';
 
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();
