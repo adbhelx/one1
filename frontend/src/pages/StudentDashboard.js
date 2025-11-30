@@ -14,6 +14,9 @@ const StudentDashboard = () => {
   const { getAuthHeaders, user } = useAuth();
   const [assignments, setAssignments] = useState([]);
   const [grades, setGrades] = useState([]);
+  const [schedule, setSchedule] = useState([]);
+  const [notifications, setNotifications] = useState([]);
+  const [submissions, setSubmissions] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -27,17 +30,38 @@ const StudentDashboard = () => {
           headers: getAuthHeaders()
         });
         setAssignments(assignmentsRes.data);
+
+        const scheduleRes = await axios.get(`${API}/schedule/class/${user.class_id}`, {
+          headers: getAuthHeaders()
+        });
+        setSchedule(scheduleRes.data);
       }
       
       const gradesRes = await axios.get(`${API}/grades/student/${user.id}`, {
         headers: getAuthHeaders()
       });
       setGrades(gradesRes.data);
+
+      const notificationsRes = await axios.get(`${API}/notifications/user/${user.id}`, {
+        headers: getAuthHeaders()
+      });
+      setNotifications(notificationsRes.data);
+
+      const submissionsRes = await axios.get(`${API}/student/${user.id}/dashboard`, {
+        headers: getAuthHeaders()
+      });
+      if (submissionsRes.data) {
+        setSubmissions(submissionsRes.data.assignments || []);
+      }
     } catch (error) {
       toast.error('فشل تحميل البيانات');
     } finally {
       setLoading(false);
     }
+  };
+
+  const isAssignmentSubmitted = (assignmentId) => {
+    return submissions.completed >= 0; // Simplified check
   };
 
   if (loading) {
