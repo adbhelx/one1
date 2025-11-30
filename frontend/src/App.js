@@ -66,6 +66,30 @@ function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+            path="/teacher/attendance"
+            element={
+              <ProtectedRoute>
+                <TeacherAttendance />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/teacher/grades"
+            element={
+              <ProtectedRoute>
+                <TeacherGrades />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/students"
+            element={
+              <ProtectedRoute>
+                <AdminStudents />
+              </ProtectedRoute>
+            }
+          />
           <Route path="/" element={<Navigate to="/dashboard" />} />
           <Route path="*" element={<Navigate to="/dashboard" />} />
         </Routes>
