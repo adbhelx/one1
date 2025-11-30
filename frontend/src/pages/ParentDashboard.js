@@ -131,6 +131,60 @@ const ParentDashboard = () => {
               </CardContent>
             </Card>
 
+            {/* Monthly Performance Chart */}
+            {dashboard.academic.monthly_performance && dashboard.academic.monthly_performance.length > 0 && (
+              <Card className="border shadow-sm">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Activity className="text-indigo-700" size={24} />
+                    مخطط تطور الأداء الشهري
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="h-64">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={dashboard.academic.monthly_performance}>
+                        <XAxis dataKey="month" tick={{ fontSize: 11 }} />
+                        <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
+                        <Tooltip />
+                        <Line type="monotone" dataKey="average" stroke="#4338ca" strokeWidth={3} dot={{ r: 5 }} />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Class Comparison */}
+            {dashboard.class_comparison && (
+              <Card className="border shadow-sm">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <TrendingUp className="text-purple-600" size={24} />
+                    مقارنة مع مستوى الفصل
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    <div className="flex justify-between items-center p-4 bg-indigo-50 rounded-lg">
+                      <span className="text-slate-700 font-medium">معدل الطالب</span>
+                      <span className="text-2xl font-bold text-indigo-700">{dashboard.class_comparison.student_average}%</span>
+                    </div>
+                    <div className="flex justify-between items-center p-4 bg-slate-100 rounded-lg">
+                      <span className="text-slate-700 font-medium">معدل الفصل</span>
+                      <span className="text-2xl font-bold text-slate-700">{dashboard.class_comparison.class_average}%</span>
+                    </div>
+                    <div className={`flex justify-between items-center p-4 rounded-lg ${dashboard.class_comparison.difference >= 0 ? 'bg-green-50' : 'bg-red-50'}`}>
+                      <span className="text-slate-700 font-medium">الفرق</span>
+                      <span className={`text-2xl font-bold ${dashboard.class_comparison.difference >= 0 ? 'text-green-600' : 'text-red-600'}`}>
+                        {dashboard.class_comparison.difference > 0 ? '+' : ''}{dashboard.class_comparison.difference}%
+                      </span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
             {/* Three Main Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {/* Academic Performance */}
