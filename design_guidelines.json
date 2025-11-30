@@ -1,0 +1,152 @@
+{
+  "project_name": "Al-Madrasa (The School) - Integrated PWA System",
+  "design_philosophy": {
+    "persona": "E1: The Anti-AI Designer",
+    "core_principles": [
+      "Fusion over Imitation: Mix Swiss precision with Arabic warmth.",
+      "Content is King: Data visualization must be instant and actionable.",
+      "Mobile First: This is a PWA; it must feel native.",
+      "RTL Native: Design starts from the right. No afterthoughts."
+    ],
+    "vibe": "Academic Future - Clean, Trustworthy, Encouraging.",
+    "emotional_archetype": "Soft Utility (Archetype 4 variant)",
+    "visual_style": "Neumorphic touches on a flat, high-contrast base. 'Paper' feel for content areas."
+  },
+  "typography": {
+    "font_family": {
+      "heading": "Cairo, sans-serif",
+      "body": "Tajawal, sans-serif",
+      "mono": "IBM Plex Mono, monospace"
+    },
+    "scale": {
+      "h1": "text-4xl md:text-5xl font-bold tracking-tight",
+      "h2": "text-3xl md:text-4xl font-bold tracking-tight",
+      "h3": "text-2xl font-semibold",
+      "body_large": "text-lg leading-relaxed",
+      "body_base": "text-base leading-relaxed",
+      "caption": "text-sm text-muted-foreground"
+    },
+    "rules": [
+      "Use 'Cairo' for all headings and navigation items.",
+      "Use 'Tajawal' for long-form text, tables, and inputs.",
+      "Headings must be bold (700) or extra-bold (800).",
+      "Body text should never be lighter than 400 weight."
+    ]
+  },
+  "colors": {
+    "palette": {
+      "primary": {
+        "name": "Royal Indigo",
+        "hex": "#4338ca",
+        "tailwind": "indigo-700"
+      },
+      "secondary": {
+        "name": "Slate Blue",
+        "hex": "#64748b",
+        "tailwind": "slate-500"
+      },
+      "accent": {
+        "name": "Sunset Orange",
+        "hex": "#f97316",
+        "tailwind": "orange-500"
+      },
+      "background": {
+        "app": "#f8fafc",
+        "card": "#ffffff",
+        "sidebar": "#ffffff"
+      },
+      "status": {
+        "success": "#10b981",
+        "warning": "#f59e0b",
+        "error": "#ef4444",
+        "info": "#3b82f6"
+      }
+    },
+    "usage_rules": [
+      "Primary color is for Main Actions (Buttons, Active States) ONLY.",
+      "Backgrounds should be off-white (slate-50) to reduce eye strain.",
+      "Cards must be pure white with subtle borders.",
+      "Text should never be pure black (#000000). Use Slate-900 (#0f172a)."
+    ]
+  },
+  "layout": {
+    "direction": "rtl",
+    "grid_system": {
+      "dashboard": "grid grid-cols-1 md:grid-cols-12 gap-6",
+      "widgets": "col-span-12 md:col-span-6 lg:col-span-4",
+      "main_content": "col-span-12 md:col-span-8 lg:col-span-9"
+    },
+    "spacing": {
+      "container_padding": "p-4 md:p-8",
+      "section_gap": "gap-8",
+      "item_gap": "gap-4"
+    },
+    "rtl_rules": [
+      "CRITICAL: Use Logical Properties for margins and padding.",
+      "Use 'ms-' (margin-start) instead of 'ml-'",
+      "Use 'me-' (margin-end) instead of 'mr-'",
+      "Use 'ps-' (padding-start) instead of 'pl-'",
+      "Use 'pe-' (padding-end) instead of 'pr-'",
+      "Sidebar must be on the RIGHT side of the screen.",
+      "Back buttons point RIGHT (->), Forward buttons point LEFT (<-)."
+    ]
+  },
+  "components": {
+    "buttons": {
+      "style": "rounded-lg font-medium transition-all active:scale-95",
+      "primary": "bg-primary text-white hover:bg-primary/90 shadow-md hover:shadow-lg",
+      "secondary": "bg-white text-slate-900 border border-slate-200 hover:bg-slate-50",
+      "ghost": "hover:bg-slate-100 text-slate-700"
+    },
+    "cards": {
+      "style": "bg-white rounded-xl border border-slate-200 shadow-sm hover:shadow-md transition-shadow duration-200",
+      "padding": "p-6"
+    },
+    "inputs": {
+      "style": "rounded-lg border-slate-200 focus:ring-2 focus:ring-primary/20 focus:border-primary bg-white"
+    },
+    "navigation": {
+      "mobile": "Fixed bottom bar, 4-5 items, active state uses Primary color.",
+      "desktop": "Right sidebar, collapsible, high contrast icons."
+    }
+  },
+  "visual_enhancers": {
+    "shadows": "Soft, diffuse shadows (shadow-sm, shadow-md). Avoid harsh black shadows.",
+    "borders": "1px solid slate-200. No thick borders.",
+    "radius": "rounded-xl for containers, rounded-lg for inner elements.",
+    "icons": "Lucide React. Stroke width 1.5px or 2px. Consistent sizing."
+  },
+  "pwa_specifics": {
+    "manifest": {
+      "theme_color": "#4338ca",
+      "background_color": "#f8fafc",
+      "display": "standalone"
+    },
+    "offline_ui": "Show a subtle 'Offline Mode' banner when disconnected. Cache critical data (schedule, grades)."
+  },
+  "image_urls": {
+    "hero_student": "https://images.unsplash.com/photo-1719159381916-062fa9f435a6?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "classroom_vibe": "https://images.unsplash.com/photo-1757141975400-27fa436fbfbc?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "school_building": "https://images.unsplash.com/photo-1675446151211-b527cb361286?crop=entropy&cs=srgb&fm=jpg&q=85",
+    "login_bg": "https://images.unsplash.com/photo-1692489960655-d120bc681bb9?crop=entropy&cs=srgb&fm=jpg&q=85"
+  },
+  "instructions_to_main_agent": [
+    "1. SETUP RTL: Ensure the root html tag has dir='rtl' and lang='ar'.",
+    "2. FONTS: Import 'Cairo' and 'Tajawal' from Google Fonts immediately.",
+    "3. PWA: Ensure service worker registration is set up in index.js.",
+    "4. MOCK DATA: Create realistic Arabic mock data for students, grades, and schedules.",
+    "5. DO NOT use 'lorem ipsum'. Use real Arabic placeholder text.",
+    "6. NAVIGATION: Implement a BottomNav component for mobile views (hidden on desktop) and a Sidebar for desktop (hidden on mobile).",
+    "7. CHARTS: Use Recharts. Ensure tooltips and legends support RTL.",
+    "8. TESTING: Add data-testid to all interactive elements (buttons, inputs, links)."
+  ],
+  "universal_guidelines": [
+    "Avoid generic 'Bootstrap' looks. Use custom padding and shadows.",
+    "Dark colors look good when used independently without gradients.",
+    "Create depth through layered design elements with z-index hierarchy.",
+    "Use glass-morphism effects sparingly (e.g., on the bottom nav).",
+    "NEVER use AI assistant Emoji characters for icons.",
+    "Every interaction needs micro-animations.",
+    "Use 'sonner' for toasts."
+  ]
+}
