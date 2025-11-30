@@ -399,6 +399,43 @@ async def get_student_dashboard(student_id: str, current_user: dict = Depends(ge
     max_total = sum([g['max_score'] for g in grades])
     average_grade = (total_score / max_total * 100) if max_total > 0 else 0
     
+    # Calculate class average for comparison
+    class_students = await db.students.find({"class_id": student['class_id']}, {"_id": 0}).to_list(1000)
+    class_grades_total = 0
+    class_students_with_grades = 0
+    
+    for cls_student in class_students:
+        cls_grades = await db.grades.find({"student_id": cls_student['id']}, {"_id": 0}).to_list(100)
+        if cls_grades:
+            cls_total = sum([g['score'] for g in cls_grades])
+            cls_max = sum([g['max_score'] for g in cls_grades])
+            if cls_max > 0:
+                class_grades_total += (cls_total / cls_max * 100)
+                class_students_with_grades += 1
+    
+    class_average = (class_grades_total / class_students_with_grades) if class_students_with_grades > 0 else 0
+    
+    # Get monthly performance trend (last 6 months)
+    from datetime import datetime, timedelta
+    monthly_performance = []
+    for i in range(5, -1, -1):
+        month_start = (datetime.now() - timedelta(days=30*i)).strftime("%Y-%m")
+        month_grades = [g for g in grades if g['date'].startswith(month_start)]
+        if month_grades:
+            month_score = sum([g['score'] for g in month_grades])
+            month_max = sum([g['max_score'] for g in month_grades])
+            month_avg = (month_score / month_max * 100) if month_max > 0 else 0
+            monthly_performance.append({
+                "month": month_start,
+                "average": round(month_avg, 1)
+            })
+    
+    # Get behaviors
+    behaviors = await db.behaviors.find({"student_id": student_id}, {"_id": 0}).sort("created_at", -1).to_list(10)
+    
+    # Get alerts
+    alerts = await db.alerts.find({"student_id": student_id, "is_resolved": False}, {"_id": 0}).sort("created_at", -1).to_list(10)
+    
     status = "متفوق"
     status_color = "green"
     if average_grade < 60 or attendance_percentage < 80 or assignment_completion < 50:
@@ -423,13 +460,22 @@ async def get_student_dashboard(student_id: str, current_user: dict = Depends(ge
         "academic": {
             "average_grade": round(average_grade, 1),
             "total_grades": len(grades),
-            "grades": grades
+            "grades": grades,
+            "monthly_performance": monthly_performance
         },
         "assignments": {
             "total": total_assignments,
             "completed": completed_assignments,
-            "completion_rate": round(assignment_completion, 1)
+            "completion_rate": round(assignment_completion, 1),
+            "pending": total_assignments - completed_assignments
         },
+        "class_comparison": {
+            "student_average": round(average_grade, 1),
+            "class_average": round(class_average, 1),
+            "difference": round(average_grade - class_average, 1)
+        },
+        "behaviors": behaviors,
+        "alerts": alerts,
         "status": {
             "label": status,
             "color": status_color
